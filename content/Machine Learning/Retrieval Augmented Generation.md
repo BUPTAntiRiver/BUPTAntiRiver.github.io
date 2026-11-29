@@ -85,9 +85,29 @@ Since then, the RAG we have discussed so far is also called Naive RAG which foll
 
 ## Overview
 
+![[RAG_FrameCompre_eng.png]]
+
 ### Advanced RAG
 
+Introduces specific improvements to overcome the limitations of Naive RAG. Focusing on enhancing retrieval quality, it employs pre-retrieval and post-retrieval strategies.
+
+*Pre-retrieval.* In this stage, the primary focus is on optimizing the content quality and the original query. For indexing structure: enhancing data granularity, optimizing index structure, adding metadata, alignment optimization and mixed retrieval. While for query optimization: rewriting, expansion, transformation and others.
+
+*Post-retrieval.* Once relevant content is retrieved, integrate it efficiently with the query becomes crucial. Main methods here include re-rank chunks and context compressing. Re-ranking the retrieved information to relocated the most relevant content to the edges of the prompt. Feeding all relevant documents directly into models may lead to information overload, diluting the focus on key details with irrelevant content and spare context length shrinks fast.
+
 ### Modular RAG
+
+Offers enhanced *adaptability and versatility*. It can incorporate diverse strategies for improving its components, such as adding a search module for similarity searches and refining the retriever through fine-tuning. Modular RAG has so many variations, each variation is Naive RAG with some different plugins, so I think that is why it is called modular by author. This is where models start ***approaching*** modern agent or you can say [[Harness]].
+
+Beyond previously mentioned rewriting, re-ranking, we can even do retrieve multiple times or add a judge to tell whether to retrieve or not.
+
+Many people compare RAG, prompt engineering and fine-tuning in optimization methods for LLM. Suppose we have a quadrant chart with two dimensions: ***external knowledge requirement and model adaption requirement***. Then prompt engineering are low in both axes, Naive RAG needs low adaption but more knowledge, while fine-tuning needs less external knowledge (already used during training) but more model adaption. Therefore, Modular RAG shows potential to grow towards right of model adaption axis, since we can fine-tune retriever, generator, or collaboratively, where is modern harness models live in.
+
+![[rag_FT.png]]
+
+## Detail
+
+There are various kinds of methods in **retrieval, generation and augmentation** parts of modular RAG. I won't write them down here for now.
 
 # Materials
 
