@@ -6,6 +6,7 @@
 	- Keep the length of a block preceding needed length, add a extra word as *header field* or *header* to track the length of allocated block.
 	- This forms a *Implicit list*, we can also build a *Explicit list* only among the free blocks using pointers, explicit one is more efficient but requires more space.
 	- There are also more advanced methods like *Segregated free list* or *Block sorted by size* which uses a balanced tree.
+
 ### Method 1: Implicit List
 
 For each block we need both *size* and *allocation status*: could store these information in 2 words but this is wasteful!

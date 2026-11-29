@@ -1,6 +1,7 @@
 First implement a explicit list, then write functions like add block and remove block to track the free list.
 
 # The data structure
+
 **Requirements**:
 - tell us *where* the blocks are, how *big* they are, and whether they are *free*
 - be able to *CHANGE* the data structure during calls to `malloc` and `free`

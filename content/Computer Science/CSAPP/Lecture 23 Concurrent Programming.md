@@ -16,6 +16,7 @@ Server maintains *set* of active connections.<br/>
 - cannot take advantage of multiple cores
 
 ## Thread-based
+
 ### Critical points for Threads
 
 Threads have their **own**:

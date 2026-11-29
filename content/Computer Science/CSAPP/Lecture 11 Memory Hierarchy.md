@@ -51,6 +51,7 @@
 - **Temporal locality**：近期使用过的数据很可能再次被访问
 - **Spatial locality**：地址相邻的数据倾向被一起访问
 - 示例：
+
   ```c
   sum = 0;
   for (i = 0; i < n; i++)

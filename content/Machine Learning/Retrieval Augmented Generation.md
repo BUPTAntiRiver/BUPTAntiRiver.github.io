@@ -75,9 +75,19 @@ The likelihood $p(y|x)$ does not break into a conventional per-token likelihood,
 
 For longer output sequences, $|Y|$ can be very large, requiring many forward passes, so we have "**Fast Decoding**", which makes a further approximation that $p_{\theta}(y|x,z_{i})\approx 0$ where $y$ was not generated during beam search from $x,z_{i}$.
 
-# Further Discussion
+# What is New RAG?
 
-RAG is a prototype model, so how is it nowadays? With thriving agent works everywhere? How is RAG integrated into agent? It seems like we only see tool calls now.
+The hybrid generation model above with access to parametric and non-parametric memory presents more factual and specific responses.
+
+But it is not perfect, in ***retrieval*** phase, it may struggle with precision and recall, leading to the selection of misaligned or irrelevant chunks, and the missing of crucial information. So we might still have hallucination, also suffer from irrelevance, toxicity, or bias in the outputs in ***generation*** phase. For ***augmentation***, when facing different tasks we might retrieve disjoint, redundant, or insufficient information. Also if the model relies on augmented information too much, it might simply echo retrieved content without adding insightful or synthesized information.
+
+Since then, the RAG we have discussed so far is also called Naive RAG which follows a traditional process that includes indexing, retrieval, and generation, it is also characterized as a "Retrieve-Read" framework. In the following part we will continue discussing other paradigms of RAG like Advanced RAG and Modular RAG.
+
+## Overview
+
+### Advanced RAG
+
+### Modular RAG
 
 # Materials
 
