@@ -39,6 +39,14 @@ What can CPU do is just doing arithmetical operations very fast but not having t
 
 In this section, let's build a simple agent with DeepSeek API as model and our hand written harness. The harness here will follow the decomposition mentioned above.
 
+Code link: https://github.com/BUPTAntiRiver/hegent
+
+In this project we implemented observation interface, action interface, context manager (with compaction), state storage, verification mechanism and control loop. Try asking it "what are the files in this project and summarize it." It can do this job well.
+
+# Future of Harness
+
+Not just model performance alone, harness cares more about how much it can improve the model in task solving? What is the token efficiency? How to solve toughest problem with minimum token cost? How to reduce actual time cost in tool using other than API latency? Should it be more versatile or have more expertise in some specific domain?
+
 # Materials
 
 Ordered as a reading path, not a bibliography.
