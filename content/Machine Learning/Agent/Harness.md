@@ -49,12 +49,5 @@ Not just model performance alone, harness cares more about how much it can impro
 
 # Materials
 
-Ordered as a reading path, not a bibliography.
-
-**Start here.**
-
 - https://arxiv.org/abs/2606.20683 — Guo et al., 2026: *From Question Answering to Task Completion: A Survey on Agent System and Harness Design*. The best map of the field; its decomposition of the runtime into observation, context, control, action, state and verification is the frame the rest of this list fits into.
-
-**How we got here.**
-
 - https://arxiv.org/abs/2210.03629 — Yao et al., 2022: ReAct. The missing link between RAG and the harness — interleaving thought, action and observation.
