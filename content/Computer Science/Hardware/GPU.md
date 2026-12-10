@@ -14,9 +14,9 @@ The more important difference is that the number of memory caches, CPU has much 
 
 # More About GPU
 
-GPU uses SIMT architecture,which means _single instruction multiple threads_. Multiple threads make up a **thread block**, multiple thread blocks make up a **grid**. CPU invokes GPU at **grid** level.
+GPU uses SIMT architecture, which means _single instruction multiple threads_. Multiple threads make up a **thread block**, multiple thread blocks make up a **grid**. CPU invokes GPU at **grid** level.
 
-Then the thread blocks are assigned to Streaming Multiprocessors (SM) to do the computation. In side the thread blocks, we have another group level, which is **warp**, usually consists of 32 threads, the threads in the same warp all perform the same operations at the same time on different data, it is kind like SIMD, which stands for single instruction multiple data, but the core design of CUDA is totally different from SIMD, and it is more flexible.
+Then the thread blocks are assigned to Streaming Multiprocessors (SM) to do the computation. All threads in one CTA (cooperative thread arrays) are co-scheduled on the same SM. And in side the thread blocks, we have another smaller group level, which is called **warp**, usually consists of 32 threads, the threads in the same warp all perform the same operations at the same time on different data, it is kind like SIMD, which stands for single instruction multiple data, but the core design of CUDA is totally different from SIMD, and it is more flexible.
 
 The total number of threads in each thread block is specified by the host code when a kernel is called. For a given grid of threads, the _number of threads in a block_ is available in a built-in variable named `blockDim`.
 

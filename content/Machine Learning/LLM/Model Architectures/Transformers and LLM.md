@@ -50,7 +50,7 @@ The attention presented above is actually called decoder only, which means we ar
 
 When a model has both encoder and decoder, we might have cross attention, which uses result from encoder as Keys and Values and result from decoder as Queries.
 
-Imagine a translation task, given context "I like cats" to encoder, and decoder starts to query it and generates translated result "我喜欢猫". When generating "喜欢" decoder has access to "I like cats" and only "我", quite makes sense.
+Imagine a translation task, given context "I like cats" to encoder, and decoder starts to query it and generates translated result " 我喜欢猫 ". When generating " 喜欢 " decoder has access to "I like cats" and only " 我 ", quite makes sense.
 
 #### Fully Connected Layer
 

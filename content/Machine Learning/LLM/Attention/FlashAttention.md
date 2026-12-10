@@ -18,7 +18,7 @@ Suppose sequence length $n$ and hidden size $d$, then $QK^T$ would be of size $n
 
 GPU has **three memory hierarchy**, from highest bandwidth to lowest are: GPU SRAM (20 MB), GPU HBM (40 GB) and MAIN MEMORY (>1 TB). This is the **IO cost** we should consider in real scene, which is the **bottleneck** of most operations in Transformer.
 
-We want to keep data in SRAM to achieve higher average bandwidth, but SRAM also has smallest size, so it won't be possible to store the whole K, V matrix in it. Instead, we choose to loop through blocks of **K**, **V** matrices.
+We want to keep data in SRAM to achieve higher average bandwidth, but SRAM also has smallest size, so it won't be possible to store the whole $\mathbf{K,V}$ matrix in it. Instead, we choose to loop through blocks of $\mathbf{K,V}$ matrices.
 
 Flash attention enables **faster training** and **higher quality models (longer sequence length to hold, faster is better!)**.
 
@@ -86,11 +86,11 @@ Block size can also be tuned to achieve better performance.
 
 ### Forward Pass
 
-In forward pass, what we have are the input matrices $\mathbf{Q,K,V}\in \mathbb{R}^{N\times d}$ in HBM, and suppose block sizes are $B_{c},B_{r}$. Usually we take $\mathbf{Q}$ as rows, and $\mathbf{K,V}$ as cols.
+In forward pass, what we have are the input matrices $\mathbf{Q,K,V}\in \mathbb{R}^{N\times d}$ in HBM, and suppose block sizes are $B_{c},B_{r}$. Usually we traverse $\mathbf{Q}$ in rows, and transposed $\mathbf{K,V}$ in cols.
 
-So now, we divide $\mathbf{Q,K,V}$ into corresponding blocks, and prepare the output space $\mathbf{O,L}$ for output and logsumexp (used in backward recompute). $\mathbf{O}$ has shape $\mathbb{R}^{N\times d}$ and is divided just like $\mathbf{Q}$, $\mathbf{L}$ has shape $\mathbb{R}^{N}$ so its tile shape is $B_{r}$.
+So now, we divide $\mathbf{Q,K,V}$ into corresponding blocks, and prepare the output space $\mathbf{O,L}$ for output and logsumexp (used in backward recompute). $\mathbf{O}$ has shape $\mathbb{R}^{N\times d}$ and is divided just like $\mathbf{Q}$, $\mathbf{L}$ has shape $\mathbb{R}^{N}$ and its tile shape is $B_{r}$.
 
-Then, for _each block_ of $\mathbf{Q}$, which is $\mathbf{Q}_{i}$, we load it from HBM to on-chip SRAM. After that, we initialize $\mathbf{O}_{i}^{(0)}=(0)_{B_{r}\times d}\in \mathbb{R}^{B_{r}\times d}, l_{i}^{(0)}=(0)_{B_{r}}\in \mathbb{R}^{B_{r}},m_{i}^{(0)}=(-\infty)_{B_{r}}\in \mathbb{R}^{B_{r}}$. The upper index stands for block indices of $\mathbf{K,V}$, and the lower one is $\mathbf{Q}$ row block index. $\mathbf{O}$ for output, $l$ for sum, $m$ for max.
+Now, for _each block_ of $\mathbf{Q}$, which is $\mathbf{Q}_{i}$, we load it from HBM to on-chip SRAM. After that, we initialize $\mathbf{O}_{i}^{(0)}=(0)_{B_{r}\times d}\in \mathbb{R}^{B_{r}\times d}, l_{i}^{(0)}=(0)_{B_{r}}\in \mathbb{R}^{B_{r}},m_{i}^{(0)}=(-\infty)_{B_{r}}\in \mathbb{R}^{B_{r}}$. The upper index stands for block indices of $\mathbf{K,V}$, and the lower one is $\mathbf{Q}$ row block index. $\mathbf{O}$ for output, $l$ for sum, $m$ for max.
 
 **Within the loop** of $\mathbf{Q}$, for _each block_ of $\mathbf{K,V}$, which is $\mathbf{K}_{j},\mathbf{V}_{j}$, we load them from HBM to chip. Compute the score $\mathbf{S}^{(j)}_{i}=\mathbf{Q}_{i}\mathbf{K}_{j}^\top$, and update global max $m_{i}^{(j)}=\max(m_{i}^{(j-1)},\text{rowsum}(\mathbf{S}_{i}^{(j)}))$, compute stable probability $\tilde{\mathbf{P}}_{i}^{(j)}=\exp(\mathbf{S}_{i}^{(j)}-m_{i}^{(j)})$.
 
@@ -115,7 +115,7 @@ This part is more straight forward in the paper. Comparing to the original paper
 This method is specially optimized for Hopper architecture GPUs by NVIDIA. In this paper, the researchers used NVIDIA Hopper H100 SXM5 GPU as benchmark, its Thread-Memory Hierarchy looks like this:
 
 | Hardware Level     | Parallel Agent                              | Data Locale     |
-| ------------------ | ------------------------------------------- | --------------- |
+|--------------------|---------------------------------------------|-----------------|
 | Chip               | Grid                                        | GMEM            |
 | GPC                | Threadblock Clusters                        | L2              |
 | SM (Shared Memory) | Threadblock (CTA cooperative thread arrays) | SMEM            |
@@ -155,3 +155,7 @@ To reduce the numerical error of attention in FP8, we employ 2 techniques:
 
 1. Block quantization
 2. Incoherent processing
+
+# FlashAttention-4
+
+[[FlashAttention-4]]
