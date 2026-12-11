@@ -16,7 +16,7 @@ The insertion of new nodes takes $O(\log N)$, and choosing the next entity to ru
 
 # BFS
 
-Brain Fuck Scheduler, I have to spell out the name!!!
+Brain Fuck Scheduler, I need to spell out the name!!!
 
 ## Motivation
 

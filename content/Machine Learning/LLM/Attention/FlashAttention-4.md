@@ -112,3 +112,69 @@ $$
 $$
 
 ---
+
+If we fix $d=128$ then $T_{\exp}$ equals $T_{\text{MMA}}$ and $T_{\text{smem}}$ is always lower than those two. This analysis motivates kernel design to:
+
+1. Use larger tile sizes and maximize overlap between MMA operations and $\text{softmax}$ computations,
+2. Increase the throughput of exponential by using other hardware units,
+3. Reduce the time of unnecessary non-matmul operations.
+
+### Pipeline
+
+![[FA4_FWD_p3.png]]
+
+We want to overlap $\text{softmax}$ and tensor core operations. A ping-pong schedule similar to FA-3 is followed, where **two tiles of the output are computed** per thread block, while one tile's tensor core operations are executed, the other tile computes $\text{softmax}$.
+
+To elucidate the details of this part like how to assign warp groups, how to partition tensor memory, how to alleviate registers' pressure, we need to look at the code.
+
+#TODO add code explanation for reference.
+
+### Emulation of Exponential Function
+
+On modern GPUs, the exponential function is computed by the multi-function unit (MUFU), which has significantly lower throughput than the tensor cores used for matrix multiplication, so we increase it with software emulation to solve this disparity.
+
+The method is ***polynomial approximation***, which is done by floating-point FMA (fused multiply-add) units, parallel with MUFU. The key insight is to decompose the exponential computation into:
+
+$$
+	2^{x}=2^{\lfloor x \rfloor }2^{x-\lfloor x \rfloor }
+$$
+
+integer part and fractional part.
+
+The integer part can be computed efficiently with bit manipulation, and for fractional part we approximate it using a polynomial, $x \in [0,1)$ here:
+
+$$
+	2^{x} \approx \sum_{i=0}^{n}p_{i}x^{i}
+$$
+
+with $p_{0} = 1.0$ and the remaining coefficients chosen to minimize the relative approximation error. Pseudo code implementation:
+
+```python
+# 1. clamp x to be at least -127 to avoid underflow
+x = clamp(x, -127.0)
+
+# 2. round with magic integer trick
+bias = 2 ** 23 + 2 ** 22
+x_int = round_down(x, bias)
+
+# 3. extract frac
+x_frac = x - x_int
+
+# 4. approximate frac exponent
+y_frac = poly_emu(x_frac)
+
+# 5. final construct
+y = bitcast_float(get_exp(x_int) | get_mantissa(y_frac))
+```
+
+To dig into the magic behind float check this: [[Float]].
+
+We only apply emulation to a ***subset*** of the entries in each $\text{softmax}$ row (10-25%), with the remaining entries computed via hardware `MUFU.EX2`. The ***exact fraction is tuned empirically*** based on the ratio of MMA and exponential throughput for a given tile configuration. Having emulation doesn't mean MUFU is dead, we still need to utilize them.
+
+Finally, the **accuracy** is pretty good, about $8.8\times 10^{-5}$ with degree-3 polynomial. This also explains why different LLM engines can have different result under fixed seed and config. The implementation itself can have approximations and errors.
+
+### Skipping Online Softmax Rescaling
+
+Can check [[Online Softmax]].
+
+FA computes attention $\text{softmax}(\mathbf{QK}^{\top})\mathbf{V}$ in blocks to minimize **memory traffic**. For numerical stability, the algorithm maintains running statistics as it processes blocks.

@@ -43,4 +43,4 @@ for b_start in range(0, B, B_BLOCK_SIZE):
 
 I evicted a lot of details here like mask, shape, whatever, but the semantic is that we keep recording previous max, and update the sum correctly by removing old max and applying new max, which is that `s * exp(prev_max - curr_max)` part.
 
-Such technique is also applied in [[FlashAttention]].
+Such technique is also applied in [[FlashAttention]]. While in FA the correction is done to final output but not the intermediate score.
