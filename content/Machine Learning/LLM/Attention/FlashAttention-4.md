@@ -127,7 +127,7 @@ We want to overlap $\text{softmax}$ and tensor core operations. A ping-pong sche
 
 To elucidate the details of this part like how to assign warp groups, how to partition tensor memory, how to alleviate registers' pressure, we need to look at the code.
 
-#TODO add code explanation for reference.
+#TODO add code explanation for reference
 
 ### Emulation of Exponential Function
 
@@ -206,3 +206,5 @@ $$
 For $m$ and $l$ we also apply such mechanism, $m_{j}=m_{j-1}$ and $l_{j}=l_{j-1}+\text{rowsum}(e^{\mathbf{S}_{j}-m_{j-1}})$ if no rescale, and final output is still $\frac{\mathbf{O}_{\text{final}}}{l_{\text{final}}}$. The key point to implement this correctly is that we only want to find a big enough reference value to subtract, and that reference should be applied **universally** for that row.
 
 ## Attention Backward Pass
+
+#TODO finish this passage
