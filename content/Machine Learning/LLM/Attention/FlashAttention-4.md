@@ -177,4 +177,32 @@ Finally, the **accuracy** is pretty good, about $8.8\times 10^{-5}$ with degree-
 
 Can check [[Online Softmax]].
 
-FA computes attention $\text{softmax}(\mathbf{QK}^{\top})\mathbf{V}$ in blocks to minimize **memory traffic**. For numerical stability, the algorithm maintains running statistics as it processes blocks.
+FA computes attention $\text{softmax}(\mathbf{QK}^{\top})\mathbf{V}$ in blocks to minimize **memory traffic**. For numerical stability, the algorithm maintains running statistics as it processes blocks. When computing block $j$, let $\mathbf{S}_{j}=\mathbf{QK}_{j}^{\top}$ be the attention scores for that block. It tracks:
+
+$$
+	\begin{align}
+	m_{j} & =\max(m_{j-1},\text{rowmax}(\mathbf{S}_{j})) \\
+	l_{j} & =e^{m_{j-1}-m_{j}}l_{j-1}+\text{rowsum}(e^{\mathbf{S}_{j}-m_{j}})
+	\end{align}
+$$
+
+the running max and the running sum of exponential (to normalize). The intermediate result $\mathbf{O}_{j}$ is updated as: $\mathbf{O}_{j}=e^{m_{j-1}-m_{j}}\mathbf{O}_{j-1}+e^{\mathbf{S}_{j}-m_{j}}\mathbf{V}_{j}$. The rescaling here has the same goal as in score, ensuring numerical stability.
+
+The rescaling of output requires one vector multiplication, we have two observations:
+
+1. Rescaling is only necessary when $m_{j}>m_{j-1}$, when larger values are found.
+2. Since rescaling's goal is to ensure numerical stability, then we can only rescale when $m_{j}-m_{j-1}>\tau$, where $\tau$ is a threshold (typically set to $\log_{2}(256)=8.0$, corresponding to a rescaling factor of 256.0), we can still get true denominator at the end to get correct output while numerically stable.
+
+The ***conditional rescaling*** in FA-4 is:
+
+$$
+	\mathbf{O}_{j}=
+	\begin{cases}
+	e^{m_{j-1}-m_{j}}\mathbf{O}_{j-1}+e^{\mathbf{S}_{j}-m_{j}}\mathbf{V}_{j}  & \text{if }m_{j}-m_{j-1}>\tau \\
+	\mathbf{O}_{j-1}+e^{\mathbf{S}_{j}-m_{j-1}}\mathbf{V}_{j} & \text{otherwise}
+	\end{cases}
+$$
+
+For $m$ and $l$ we also apply such mechanism, $m_{j}=m_{j-1}$ and $l_{j}=l_{j-1}+\text{rowsum}(e^{\mathbf{S}_{j}-m_{j-1}})$ if no rescale, and final output is still $\frac{\mathbf{O}_{\text{final}}}{l_{\text{final}}}$. The key point to implement this correctly is that we only want to find a big enough reference value to subtract, and that reference should be applied **universally** for that row.
+
+## Attention Backward Pass

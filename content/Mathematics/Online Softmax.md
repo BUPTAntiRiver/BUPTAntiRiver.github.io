@@ -16,7 +16,7 @@ Now there is another problem, memory space limit. For huge tensor with shape `(B
 
 To solve this problem, we need to divide `L` dimension into pieces too. So maintaining a running max and sum will be the key point.
 
-The pseudo code:
+The pseudo code: #TODO refine code
 
 ```python
 # input and output stands for given in and out tensor
