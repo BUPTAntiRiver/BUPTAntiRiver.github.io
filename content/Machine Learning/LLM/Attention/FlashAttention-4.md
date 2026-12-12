@@ -127,7 +127,7 @@ We want to overlap $\text{softmax}$ and tensor core operations. A ping-pong sche
 
 To elucidate the details of this part like how to assign warp groups, how to partition tensor memory, how to alleviate registers' pressure, we need to look at the code.
 
-#TODO add code explanation for reference
+[Reference](https://github.com/Dao-AILab/flash-attention/blob/v2.8.3/flash_attn/cute/flash_fwd_sm100.py)
 
 ### Emulation of Exponential Function
 
