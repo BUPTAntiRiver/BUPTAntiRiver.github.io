@@ -267,4 +267,12 @@ Backward kernel introduces non-determinism for the gradient computation due to i
 
 ## Scheduling
 
-Uses **Longest Processing Time First (LPT)** scheduling.
+In many situations, such as causal masking or variable sequence length (varlen), the attention kernel is naturally load-imbalanced. FA-4 uses **Longest Processing Time First (LPT)** scheduling: prioritize tiles with longer execution time so that the overall execution finishes more evenly across SMs.
+
+**LPT for causal masking.** The standard attention grid is given by (blocks, heads, batches) and is computed in increasing order left to right. But scores are masked out above diagonal, so for fixed head and batch, SM end up inefficiently processing tiles from shortest to longest. So what we are going to reverse the traversing order of blocks, and add one more loop dimension of ***head sections*** so that in each section only limited amount of heads are being processed in order to ***not overflow L2 cache capacity***. 
+
+**LPT for variable sequence length.** We need to contend with load imbalance due to variation among batches, like different batches may attend to *different amounts of context* and in mixed or continuous batching different batches can be prefill or decode. The list of query, key and value sequence lengths per batch is typically store as attention metadata on device, so we can enforce a LPT order by launching a preprocessing kernel to sort batches according to their maximum per-tile execution time, as well as writing the additional mapping metadata.
+
+# Conclusion
+
+FA-4 addresses asymmetric hardware scaling, designs new pipeline to overlap MMA and softmax. Introducing conditional re-scaling and emulated exponential to reduce non-matmul operations. Leveraging 2-CTA mode and tensor memory to reduce shared memory traffic.
