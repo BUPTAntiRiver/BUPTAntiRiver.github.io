@@ -207,4 +207,64 @@ For $m$ and $l$ we also apply such mechanism, $m_{j}=m_{j-1}$ and $l_{j}=l_{j-1}
 
 ## Attention Backward Pass
 
-#TODO finish this passage
+### Analyze
+
+![[fa_bwd_p8.png]]
+
+The figure is FA-4 backward computation graph with 5 MMA operations and 2 element-wise operations (at bottom).
+
+Still having tile shape $M\times N$ along the sequence length dimension of $\mathbf{Q}$ and $\mathbf{K}$, and head dimension be $d$. To simplify the formulas, we make an assumption that $M=N=d=128$.
+
+For **MMA compute**, the backward performs 5 MMA operations per iteration. Each MMA involves an $M\times N$ matrix, an $M\times d$ matrix and an $d\times N$ matrix, requiring $2MNd$ floating-point operations. So the total compute time is:
+
+$$
+	T_{\text{MMA}}= \frac{10MNd}{8192} \text{cycles}.
+$$
+
+**Shared memory traffic.** Of the five MMAs, $\mathbf{S}^{\top}=\mathbf{KQ}^{\top},\mathbf{dP}^{\top}=\mathbf{VdO}^{\top},\mathbf{dQ}=\mathbf{dSK}^{\top}$ have 2 shared memory access, while $\mathbf{dV}=\mathbf{P}^{\top}\mathbf{dO},\mathbf{dK}=\mathbf{dS}^{\top}\mathbf{Q}$ has their left operand in tensor memory since we compute $\mathbf{P}^{\top}$ with element-wise operations on tensor memory, we just use it and $\mathbf{dS}^{\top}$ was the same. So this is also why for $\mathbf{dQ}$ we need to read the store $\mathbf{dS}$ (this one is not transposed). Check the computation graph above to convince yourself. In total we need to read $2Md+3Nd+MN+2Md$ elements from shared memory. At a shared memory bandwidth of 128 bytes per cycle and with each element being 2 bytes, this contributes:
+
+$$
+T_{\text{smem}} = \frac{4Md+3Nd+MN}{64} \text{cycles}.
+$$
+
+But remember, we have write operations to shared memory when writing back the gradient $\mathbf{dS}$ with size $M\times N$ in bfloat16, which $\frac{MN}{64}$ cycles. Also gradient $\mathbf{dQ}$ of size $M\times d$ in float32 is written to shared memory and then read back via TMA for the **reduction**, totaling $8Md$ bytes which is $\frac{Md}{16}$ cycles. The reduction here means that for each block of $\mathbf{dQ}$, $\mathbf{dQ}_{i}=\sum_{j=0}\mathbf{dS}_{i}\mathbf{K}_{j}$ since we are actually traversing $\mathbf{K}$ in blocks but the computation graph uses the whole $\mathbf{K}$ for representation. This part lacks a bit specification in original paper.
+
+Therefore total time is:
+
+$$
+T_{\text{smem}} = \frac{4Md+3Nd+MN}{64}+ \frac{MN}{64}+ \frac{Md}{16} \text{cycles}.
+$$
+
+**Exponential units** computes element-wise operations required for the $\text{softmax}$ $\mathbf{P}^{\top}$. The backward pass has exponential operations on the $M\times N$ values (shape of $\mathbf{S}$). With throughput of 16 operations per cycle, the time is:
+
+$$
+	T_{\exp}= \frac{MN}{16}\text{cycles}.
+$$
+
+The conclusion is shared memory bandwidth becomes the primary bottleneck (in both 1-CTA and 2-CTA case, we will elucidate the later later). Which motivates kernel design to overlap MMA operations and other operations to hide shared memory latency.
+
+### Pipeline
+
+At most, four tiles of 128 by 128 elements can fits, since TMEM has 256 KB capacity, and such tile of float32 data takes 64 KB each.
+
+The computation graph shows the pipeline. For $\mathbf{dV}$ and $\mathbf{dK}$, they need accumulation, so they posses two tiles of tensor memory. Then they let $\mathbf{S}$ and $\mathbf{P}$ share one tile (at offset 0) and $\mathbf{dP},\mathbf{dS},\mathbf{dQ}$ share the other one.
+
+### 2-CTA Backward
+
+![[2cta_figure.png]]
+
+In previous analysis, we set $M=N=d=128$ and it shows shared memory traffic incurs about 30% more cycles than the tensor core compute. To further mitigate the problem, we utilize the 2-CTA mode which enables tile shape of $M=256,N=d=128$, the 2 CTAs act as a single larger tile: each CTA loads and stages half of operand B and keeps its own accumulator slice.
+
+Now we use MMA tile shape of $M=256,N=d=128$, there are some other **modifications** need to do. We take $\mathbf{dQ}=\mathbf{dSK}$ as an example. Originally, we iterate over the $M$ axis, and parallel the $N$ axis, so that with a reduction we can get the correct $\mathbf{dQ}_{i}$ result in each iteration. And now, we have a bigger $M$, and every CTA only process half of $M$ rows (which half depending on its position in its pair), so it only needs to hold half of $\mathbf{Q}_{i}$. Then what about the other half? In next iteration we won't see it, somebody else should handle it, in this case, we let its brother do this by exchanging the rest half with each other (with distributed shared memory), so now ***every CTA holds half the row but double the column***. Corresponding changes should also be applied to the $\mathbf{K}$ and $\mathbf{V}$ each CTA holds.
+
+So this tells us, 2-CTA mode is not some direct boosting method like appending another parallel axis (we only have that much amount of CTAs!). It is **a transformation of CTA arrangement**. From the figure you can see, 2-CTA mode turned our square like CTA responsible area into a thinner, longer rectangle.
+
+A direct **benefit** of this transformation in $\mathbf{dQ}$ computation is that it reduces atomic add operation counts in reduction operation, which needs shared memory access (reduced to a half due to doubled length in $N$ axis).
+
+### Deterministic
+
+Backward kernel introduces non-determinism for the gradient computation due to inter-CTA reductions in global memory. The traditional lock method introduces stalls, so they do CTA swizzling in the head and batch dimensions to reduce it. For causal masking, suppose the mask is on top right, then do top left bottom right diagonal scan schedule, which ensures that no CTA is stalled on its first $\mathbf{dQ}$ write.
+
+## Scheduling
+
+Uses **Longest Processing Time First (LPT)** scheduling.
