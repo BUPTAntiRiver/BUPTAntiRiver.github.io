@@ -8,6 +8,6 @@ Welcome! This is the personal website of Qianhe Xiao, which records all kinds of
 
 Hope you enjoy the contents and find something helpful!
 
-Link exchange:
+Link exchange:：
 
 - https://lvyovo-wiki.tech/
