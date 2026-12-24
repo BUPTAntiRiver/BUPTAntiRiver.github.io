@@ -1,2 +1,2 @@
-[[MoE-Mixture-of-Experts]]
+[[Mixture of Experts]]
 [[DeepSeekMoE]]

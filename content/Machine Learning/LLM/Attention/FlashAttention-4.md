@@ -167,7 +167,7 @@ y_frac = poly_emu(x_frac)
 y = bitcast_float(get_exp(x_int) | get_mantissa(y_frac))
 ```
 
-To dig into the magic behind float check this: [[Float]].
+To dig into the magic behind float check this: [[Floating Point Numbers]].
 
 We only apply emulation to a ***subset*** of the entries in each $\text{softmax}$ row (10-25%), with the remaining entries computed via hardware `MUFU.EX2`. The ***exact fraction is tuned empirically*** based on the ratio of MMA and exponential throughput for a given tile configuration. Having emulation doesn't mean MUFU is dead, we still need to utilize them.
 

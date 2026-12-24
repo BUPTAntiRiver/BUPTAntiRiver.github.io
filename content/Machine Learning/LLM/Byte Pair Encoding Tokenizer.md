@@ -50,4 +50,4 @@ Encoding is just like merging, which is time consuming. So we may apply some opt
 
 ### Decoding
 
-Decoding is much simpler, we can simply look up the vocabulary and concatenate them together. However the user input is not guaranteed to map to valid Unicode strings (we are playing with bytes), in this case we should replace the malformed bytes with the official Unicode replacement character `U+FFFD`. We can do this by setting the error flag of `bytes.decode` to `errors='replace'`.
+Decoding is much simpler, we can simply look up the vocabulary and concatenate them together. However the user input is not guaranteed to map to valid Unicode strings (we are playing with bytes), in this case we should replace the malformed： bytes with the official Unicode replacement character `U+FFFD`. We can do this by setting the error flag of `bytes.decode` to `errors='replace'`.

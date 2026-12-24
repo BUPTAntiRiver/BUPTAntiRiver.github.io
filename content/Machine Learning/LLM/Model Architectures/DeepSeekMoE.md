@@ -1,87 +1,93 @@
-http://arxiv.org/abs/2401.06066
+[Paper](http://arxiv.org/abs/2401.06066)
 
-Conventional MoE architectures like GShard, which activate the top=$K$ out of $N$ experts, face challenges in ensuring expert specialization, which means each expert acquires non-overlapping and focused knowledge. In DeepSeekMoE, they finely segment the experts and isolates $K_{s}$ experts as shared ones, which aiming at capturing common knowledge and mitigating redundancy in routed experts.
+Conventional MoE architectures, such as GShard, activate the top-$K$ out of $N$ experts but struggle to ensure expert specialization, where each expert acquires non-overlapping and focused knowledge. DeepSeekMoE addresses this by finely segmenting experts and isolating $K_s$ shared experts that capture common knowledge and reduce redundancy among the routed experts.
 
 # Introduction
 
-Recent research and practices show that with sufficient training data available, **scaling** language models with increased parameters and computation budgets can yield remarkably stronger models. MoE comes as a solution to enable parameter scaling while keeping computational cost at a modest level.
+Recent research and practice show that, given sufficient training data, **scaling** language models by increasing parameters and computation budgets can yield substantially stronger models. MoE enables parameter scaling while keeping computation cost modest.
 
-Conventional MoE architectures substitute the FFN in a Transformer with MoE layers. Each MoE layer consists of multiple experts, with each structurally identical to a standard FFN, and each token is assigned to one or two experts through gate. This architecture manifests two potential issues:
+A conventional MoE architecture replaces the FFNs in a Transformer with MoE layers at specified intervals. Each MoE layer contains multiple experts that are structurally identical to the standard FFN, and a gate assigns each token to one or two experts. This design has two potential issues:
 
-1. **Knowledge Hybrid**: existing MoE practices often employ a limited number of experts and thus tokens assigned to a specific expert will be likely to cover diverse knowledge but not specific one.
-2. **Knowledge Redundancy**: tokens assigned to different experts may require common knowledge.
+1. **Knowledge Hybridization:** With a limited number of experts, a given expert receives tokens covering diverse knowledge rather than one focused area.
+2. **Knowledge Redundancy:** Tokens assigned to different experts may still require the same common knowledge.
 
-In **DeepSeekMoE**, they have two principle strategies:
+To address these issues, DeepSeekMoE relies on two core strategies:
 
-1. **Fine-Grained Expert Segmentation**: while remaining the number of parameters constant, they segment the experts into a finer grain by splitting the FFN intermediate hidden dimension. This allows diverse knowledge to be decomposed more finely and learned more precisely into different experts. It also increase flexibility in combining knowledge from different experts.
-2. **Shared Experts Isolation**: we isolate certain experts to serve as shared experts that are always activated, aiming at capturing common knowledge across varying contexts.
-   They first test such architecture on a 2B model, which performs very well, being able to match with 2.9B model. Then they scale up the model parameters to larger models.
-   Their main contributions are: **Architectural Innovation**, **Empirical Validation**, **Scalability**, **Alignment for MoE** and **Public Release**.
+1. **Fine-Grained Expert Segmentation:** Keeping the number of parameters constant, each expert FFN is split into finer-grained experts by dividing its intermediate hidden dimension. This allows diverse knowledge to be decomposed more finely and learned more precisely by different experts, while increasing the flexibility of combining knowledge across experts.
+2. **Shared Expert Isolation:** Certain experts are isolated as shared experts that are always activated, capturing common knowledge across varying contexts.
+
+The architecture is first tested on a 2B model, which performs competitively with a 2.9B model, and then scaled to larger models. The paper's main contributions are architectural innovation, empirical validation, scalability, alignment for MoE, and public release.
 
 # Preliminaries: Mixture-of-Experts on Transformers
 
-A standard Transformer block can be represented as:
+A standard Transformer block can be written as:
 
 $$
 \begin{align*}
-\mathbf{u}^{l}_{1:T} &=\text{Self-Att}(\mathbf{h}^{l-1}_{1:T})+\mathbf{h}^{l-1}_{1:T},\\
-\mathbf{h}^{l}_{t}&=\text{FFN}(\mathbf{u}^{l}_{t})+\mathbf{u}^{l}_{t},
+\mathbf{u}^{l}_{1:T} &= \text{Self-Att}(\mathbf{h}^{l-1}_{1:T}) + \mathbf{h}^{l-1}_{1:T}, \\
+\mathbf{h}^{l}_{t} &= \text{FFN}(\mathbf{u}^{l}_{t}) + \mathbf{u}^{l}_{t},
 \end{align*}
 $$
 
 Layer normalization is omitted here.
 
-A typical practice to construct an MoE language model usually substitutes FFNs in a Transformer with MoE layers at specified intervals. If the $l$-th FFN is substituted with an MoE layer, the computation of its output hidden state $\mathbf{h}^{l}_{t}$ is expressed as:
+A typical practice when constructing an MoE language model is to substitute FFNs in a Transformer with MoE layers at specified intervals. If the $l$-th FFN is replaced with an MoE layer, its output hidden state $\mathbf{h}^{l}_{t}$ is computed as:
 
 $$
 \begin{align}
-\mathbf{h}^{l}_{t} &= \sum ^{N}_{i=1}(g_{i,t}\text{FFN}(\mathbf{u}^{l}_{t})) + \mathbf{u}^{l}_{t}, \\
-g_{i,t}&=
+\mathbf{h}^{l}_{t} &= \sum_{i=1}^{N} g_{i,t} \text{FFN}_i(\mathbf{u}^{l}_{t}) + \mathbf{u}^{l}_{t}, \\
+g_{i,t} &=
 \begin{cases}
-s_{i,t},& s_{i,t}\in \text{Topk}(\{s_{j,t}|1\leq j\leq N\},K), \\
-0,& \text{otherwise},
+s_{i,t}, & s_{i,t} \in \operatorname{Topk}(\{s_{j,t} \mid 1 \leq j \leq N\}, K), \\
+0, & \text{otherwise},
 \end{cases} \\
-s_{i,t}&=\text{Softmax}_{i}({\mathbf{u}^{l}_{t}}^{T}\mathbf{e}^{l}_{i}),
+s_{i,t} &= \operatorname{Softmax}_i\left({\mathbf{u}^{l}_{t}}^{T}\mathbf{e}^{l}_{i}\right),
 \end{align}
 $$
 
-$g_{i,t}$ denotes the gate value for the $i$-th expert, $s_{i,t}$ denotes the token-to-expert affinity and $\mathbf{e}^{l}_{i}$ is the centroid of the $i$-th expert in the $l$-th layer. Note that $g_{i,t}$ is sparse, and this sparsity ensures computational efficiency with an MoE layer.
+Here, $g_{i,t}$ denotes the gate value for the $i$-th expert, $s_{i,t}$ denotes the token-to-expert affinity, and $\mathbf{e}^{l}_{i}$ is the centroid of the $i$-th expert in the $l$-th layer. Note that $g_{i,t}$ is sparse; this sparsity ensures computational efficiency within an MoE layer.
 
 # DeepSeekMoE Architecture
 
-2 principle strategies: fine-grained expert segmentation and shared expert isolation.
+DeepSeekMoE combines two strategies: **fine-grained expert segmentation** and **shared expert isolation**.
 
 ## Fine-Grained Expert Segmentation
 
-They want each token to be routed to more experts, so diverse knowledge will gain the potential to be decomposed and learned in different experts respectively.
-
-They segment each expert FFN into $m$ smaller experts by reducing the FFN intermediate hidden dimension to $\frac{1}{m}$ times its original size. Since each expert becomes smaller, in response they also increase the number of activated experts to $m$ times to keep the same computation cost. The parameters amounts are the same with standard MoE but the potential combinations are greatly increased.
+DeepSeekMoE routes each token to more experts, giving diverse knowledge more opportunities to be decomposed and learned by different experts. It segments each expert FFN into $m$ smaller experts by reducing the FFN intermediate hidden dimension to $\frac{1}{m}$ of its original size. Because each expert is smaller, the number of activated experts is increased by a factor of $m$ to keep the computation cost unchanged. The total number of parameters remains the same as in standard MoE, while the number of possible expert combinations increases substantially.
 
 ## Shared Expert Isolation
 
-With a conventional routing strategy, tokens assigned to different experts might have some necessary common knowledge, and this leads to redundancy for duplicate common sense in multiple experts. So they isolate $K_{s}$ shared experts to capture and consolidating common knowledge across varying contexts. Finally the total number of routed experts are $mN-K_{s}$ to keep computation cost the same.
+Under conventional routing, tokens assigned to different experts may require the same common knowledge, leading to redundant copies of common sense across multiple experts. DeepSeekMoE therefore isolates $K_s$ shared experts to capture and consolidate common knowledge across varying contexts. The total number of routed experts is reduced to $mN - K_s$ to keep the computation cost constant.
 
-## Load Balance Consideration
+## Load Balance Considerations
 
-To avoid load imbalance, which have 2 notable defect:
+Load imbalance has two notable drawbacks:
 
-1. the risk of routing collapse, only a few experts are always visited and other experts are not well trained.
-2. if experts are distributed across multiple devices, load imbalance can exacerbate computation bottlenecks.
-   **Expert-Level Balance Loss**
-   $$
-   \begin{align}
-   \mathcal{L}_{\text{ExpBal}} &=\alpha_{1}\sum ^{N'}_{i=1}f_{i}P_{i}, \\
-   f_{i} &= \frac{N'}{K'T}\sum ^{T}_{t=1} \mathbb{1}(\text{Token }t\text{ selects Expert }i), \\
-   P_{i} &= \frac{1}{T}\sum ^{T}_{t=1}s_{i,t},
-   \end{align}
-   $$
-   where $N'=mN-K_{s},K'=mK-K_{s}$ for brevity.
-   **Device-Level Balance Loss**. If we partition all experts into $D$ groups $\{ \mathcal{E}_1,\mathcal{E}_2,\ldots,\mathcal{E}_D \}$, each group in on one device, the loss can be computed as follows:
-   $$
-   \begin{align*}
-   \mathcal{L}_{\mathrm{DevBal}} &= \alpha_2 \sum_{i=1}^{D} f'_i P'_i, \\
-   f'_i &= \frac{1}{|\mathcal{E}_i|} \sum_{j \in \mathcal{E}_i} f_j, \\
-   P'_i &= \sum_{j \in \mathcal{E}_i} P_j.
-   \end{align*}
-   $$
-   where $\alpha_{1},\alpha_{2}$ are both hyper-parameters. In practice, they set a _small_ expert-level balance factor to mitigate the risk of routing collapse and meanwhile set a _larger_ device-level balance factor to promote balanced computation across devices. When aiming to alleviate computation bottleneck, then it becomes _unnecessary_ to enforce strict balance constraints at the expert level, because excessive constraints on load balance will compromise model performance.
+1. **Routing collapse:** Only a few experts are always selected, leaving the other experts insufficiently trained.
+2. **Computation bottlenecks:** When experts are distributed across multiple devices, load imbalance can exacerbate computation bottlenecks.
+
+### Expert-Level Balance Loss
+
+$$
+\begin{align}
+\mathcal{L}_{\text{ExpBal}} &= \alpha_1 \sum_{i=1}^{N'} f_i P_i, \\
+f_i &= \frac{N'}{K'T} \sum_{t=1}^{T} \mathbb{1}(\text{Token } t \text{ selects Expert } i), \\
+P_i &= \frac{1}{T} \sum_{t=1}^{T} s_{i,t},
+\end{align}
+$$
+
+where $N' = mN - K_s$ and $K' = mK - K_s$.
+
+### Device-Level Balance Loss
+
+If all experts are partitioned into $D$ groups $\{\mathcal{E}_1, \mathcal{E}_2, \ldots, \mathcal{E}_D\}$, with each group on one device, the loss is computed as follows:
+
+$$
+\begin{align*}
+\mathcal{L}_{\text{DevBal}} &= \alpha_2 \sum_{i=1}^{D} f'_i P'_i, \\
+f'_i &= \frac{1}{|\mathcal{E}_i|} \sum_{j \in \mathcal{E}_i} f_j, \\
+P'_i &= \sum_{j \in \mathcal{E}_i} P_j.
+\end{align*}
+$$
+
+where $\alpha_1$ and $\alpha_2$ are hyperparameters. In practice, a _small_ expert-level balance factor is used to mitigate the risk of routing collapse, while a _larger_ device-level balance factor promotes balanced computation across devices. When the goal is to alleviate computation bottlenecks, strict expert-level balance constraints become _unnecessary_, because excessive load-balancing constraints can compromise model performance.

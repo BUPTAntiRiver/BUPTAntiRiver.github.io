@@ -1,0 +1,1 @@
+#TODO Investigate Mistral AI and write a introduction about it and it's model.

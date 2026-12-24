@@ -17,7 +17,7 @@ The starting point is Transformer, but since 2017, we have done a lot of things 
 - Positional encoding: sinusoidal to [[RoPE]]
 - Normalization: LayerNorm to [[RMSNorm]]
 - Placement of normalization: pre-norm versus post-norm
-- MLP: dense to [mixture of experts](MoE-Mixture-of-Experts.md)
+- MLP: dense to [mixture of experts](Mixture%20of%20Experts.md)
 - Attention: full, sliding window, liner, flash
 - Lower-dimensional attention: group-query attention ([[Transformers and LLM#^GQA|GQA]]), multi-head latent attention ([[DeepSeek-V3#Multi-Head Latent Attention|MLA]])
 - Challengers: state space models like [[Mamba]]

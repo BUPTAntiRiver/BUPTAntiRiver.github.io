@@ -43,7 +43,7 @@ In summary, the goal is to reduce KV cache size without hurting accuracy. So we 
 
 ## Quantization
 
-[[Quantization - TinyML]]
+[[Quantization]]
 
 ## Pruning
 

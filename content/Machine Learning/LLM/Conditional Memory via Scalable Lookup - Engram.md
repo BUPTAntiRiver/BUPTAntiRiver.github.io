@@ -2,7 +2,7 @@ Paper Link: http://arxiv.org/abs/2601.07372
 
 # Introduction
 
-Modern large language models scales capacity via conditional computations like [[MoE-Mixture-of-Experts]], which increases model size without proportional increases in compute.
+Modern large language models scales capacity via conditional computations like [[Mixture of Experts]], which increases model size without proportional increases in compute.
 
 Despite the success of this conditional computation paradigm, the intrinsic heterogeneity of linguistic signals suggests significant room for _structural optimization_. Specifically, language modeling entails two main different sub-tasks: **compositional reasoning** and **knowledge retrieval**.
 

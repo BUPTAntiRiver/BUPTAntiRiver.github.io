@@ -2,5 +2,6 @@
   "alwaysUpdateLinks": true,
   "vimMode": true,
   "spellcheck": true,
-  "strictLineBreaks": false
+  "strictLineBreaks": false,
+  "showLineNumber": true
 }

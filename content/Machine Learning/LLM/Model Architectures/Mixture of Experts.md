@@ -7,15 +7,13 @@ MoE is in the context of **Transformer** models, and a MoE has 2 main elements:
 - **Sparse MoE layers**: which replace FFN (Feed Forward Network) layers, MoE layers has a certain number of "**expert**s", each expert is a neural network. In practice they can be FFNs or more complex networks like MoE itself, which leads to hierarchical MoEs.
 - **Gate Network or Router**: which determines which tokens are sent to which expert(s).
 
-## What is **sparsity**?
+The sparsity here uses the idea of **conditional computing**. In dense model all parameters are used for all the inputs, while sparsity allows MoE to only run some part of the whole system. So we can increase model size with same compute.
 
-Sparsity uses the idea of **conditional computing**. In dense model all parameters are used for all the inputs, while sparsity allows MoE to only run some part of the whole system. So we can increase model size with same compute.
-
-### Challenges
+## Challenges
 
 But this introduces some challenges, for example, batched data are widely used, given we have a batch of inputs with 10k tokens, but 9k of them were sent to one expert, the others are sent to different experts, leading to **uneven batch sizes and underutilization**.
 
-### Solution
+## Solution
 
 A learned gating network (G) decides which experts (E) to send a part of the input:
 
@@ -32,9 +30,9 @@ $$
 
 There are some other techniques, like Shazeer's Noisy Top-k Gating.
 
-#### Load balancing tokens for MoEs
+### Load Balance
 
-In normal MoE training, the gate network converges to mostly the same few experts. This self-reinforces as favored experts are trained faster and hence selected more. To mitigate this, an **auxiliary loss** is added to encourage giving all experts equal importance. Check the [[DeepSeekMoE|DeepSeek]] papers to see their design.
+In normal MoE training, the gate network converges to mostly the same few experts. This makes favored experts trained faster and hence selected more. To mitigate this, an **auxiliary loss** is added to encourage giving all experts equal importance. Check the [[DeepSeekMoE|DeepSeek]] papers to see their design.
 
 # Why?
 
@@ -44,7 +42,7 @@ Although MoEs provides efficient pretraining and faster inference compared to de
 - **Training**: struggled to generalize during fine-tuning, leading to overfitting.
 - **Inference**: although a MoE model might have a lot of parameters, but its inference is pretty fast, because during inference only some of the experts are used. However all parameters need to be loaded in RAM, but actually it would need less space than number of experts times size of an expert, because there are some shared layers.
 
-## MoEs vs dense models
+## MoEs vs Dense Models
 
 Experts are useful for high throughput scenarios with many machines. Given a fixed compute budget for pretraining, a sparse model will be more optimal. For low throughput scenarios with little VRAM, a dense model will be better.
 
@@ -73,14 +71,13 @@ Sparse models are more prone to overfitting, so we can explore higher regulariza
 Another method is only freezing the MoE layers, by doing so, we can speed up training while preserving the quality.
 Instruction Tuning also appears to benefit MoEs more than dense models.
 
-## Making MoEs go brrr
+## Making MoE go Viral
 
-MoE used to be hard to train, but now many methods have been developed to speed up. That makes MoE goes brrrrrrrrrrrrrrrrrr.
+MoE used to be hard to train, but now many methods have been developed to speed up.
 
 ### Parallelism
 
-Check this note for some common distributed training methods nowadays: [[Distributed Training - TinyML]].
-We can assign each expert a device for parallel training.
+Check this note for some common distributed training methods nowadays: [[Distributed Training - TinyML]]. We can assign each expert a device for parallel training.
 
 ### Serving Techniques
 
