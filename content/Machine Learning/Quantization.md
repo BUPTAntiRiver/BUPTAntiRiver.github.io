@@ -91,3 +91,5 @@ This term refers to the different weight/activation partitions corresponding to 
 **Element-wise** is only applied while training the weight, which is always used together with another quantization granularity. **Before inference**, the element-wise scale factors are **fused into the quantized weight**, therefore, only the another chosen quantization granularity needs to be computed in **inference**. This is why we don't use element-wise granularity on activations, we cannot perform the fusion thus requires more budget.
 
 ### Dynamic and Static Quantization
+
+These two are both strategies in PTQ, **dynamic** means we quantize the input activations during inference, suitable for scenarios that **require rapid deployment** because it doesn't require calibration data, while **static** means we get the quantization parameters of activations ahead of time through some calibration data like we have mentioned in previous contents.
