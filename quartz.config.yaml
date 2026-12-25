@@ -261,6 +261,13 @@ plugins:
       unlistWhenEncrypted: false
       outputPath: static/encryptedContentIndex.json
     order: 900
+  - source: ./plugins/sidebar-toggle
+    enabled: true
+    options: {}
+    order: 50
+    layout:
+      position: header
+      priority: 10
 layout:
   groups:
     toolbar:

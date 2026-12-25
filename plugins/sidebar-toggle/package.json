@@ -1,0 +1,31 @@
+{
+  "name": "sidebar-toggle",
+  "version": "1.0.0",
+  "description": "Toggle buttons for the left Explorer and the right sidebar.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./dist/index.js",
+    "./components": "./dist/components/index.js",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "quartz": {
+    "name": "sidebar-toggle",
+    "displayName": "Sidebar Toggle",
+    "description": "Toggle buttons for the left Explorer and the right sidebar.",
+    "category": "component",
+    "quartzVersion": ">=5.0.0",
+    "defaultOrder": 50,
+    "defaultEnabled": true,
+    "defaultOptions": {},
+    "components": {
+      "SidebarToggle": {
+        "displayName": "Sidebar Toggle",
+        "description": "Buttons that show or hide the left and right sidebars",
+        "defaultPosition": "header",
+        "defaultPriority": 10
+      }
+    }
+  }
+}

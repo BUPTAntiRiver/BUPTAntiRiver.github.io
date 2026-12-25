@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "plugins": {
+    "sidebar-toggle": {
+      "source": "./plugins/sidebar-toggle",
+      "resolved": "/home/xiaoqianhe/BUPTAntiRiver.github.io/plugins/sidebar-toggle",
+      "commit": "local",
+      "installedAt": "2026-12-25T16:28:32.562Z"
+    }
+  }
+}
