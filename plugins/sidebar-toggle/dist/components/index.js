@@ -24,67 +24,81 @@ const panelIcon = (side) =>
   })
 
 const SidebarToggleComponent = () => {
+  const makeButton = (side, label) =>
+    jsxs("button", {
+      type: "button",
+      class: `sidebar-toggle sidebar-toggle-${side}`,
+      "aria-label": label,
+      "aria-pressed": "true",
+      title: label,
+      children: [panelIcon(side), jsx("span", { class: "sidebar-toggle-label", children: label })],
+    })
+
   return jsxs("div", {
     class: "sidebar-toggle-group",
     role: "toolbar",
     "aria-label": "Toggle sidebars",
-    children: [
-      jsx("button", {
-        type: "button",
-        class: "sidebar-toggle sidebar-toggle-left",
-        "aria-label": "Toggle left sidebar",
-        "aria-pressed": "true",
-        title: "Toggle Explorer",
-        children: panelIcon("left"),
-      }),
-      jsx("button", {
-        type: "button",
-        class: "sidebar-toggle sidebar-toggle-right",
-        "aria-label": "Toggle right sidebar",
-        "aria-pressed": "true",
-        title: "Toggle right panel",
-        children: panelIcon("right"),
-      }),
-    ],
+    children: [makeButton("left", "Toggle left panel"), makeButton("right", "Toggle right panel")],
   })
 }
 
 SidebarToggleComponent.css = `
 .sidebar-toggle-group {
   display: flex;
-  gap: 0.4rem;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
 }
 
 button.sidebar-toggle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  padding: 0;
+  gap: 0.45rem;
+  padding: 0.4rem 0.85rem;
   margin: 0;
-  background: transparent;
+  background-color: color-mix(in srgb, var(--lightgray) 30%, transparent);
   border: 1px solid var(--lightgray);
-  border-radius: 6px;
+  border-radius: 999px;
   color: var(--darkgray);
+  font-family: var(--headerFont);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
   cursor: pointer;
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease,
-    background-color 0.2s ease;
+    color 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease;
 }
 button.sidebar-toggle:hover {
   color: var(--dark);
   border-color: var(--secondary);
+  background-color: color-mix(in srgb, var(--secondary) 12%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--secondary) 70%, transparent);
+}
+button.sidebar-toggle:active {
+  transform: translateY(0) scale(0.97);
 }
 button.sidebar-toggle svg {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+button.sidebar-toggle:hover svg {
+  transform: scale(1.08) rotate(-3deg);
 }
 button.sidebar-toggle[aria-pressed="false"] {
-  opacity: 0.45;
+  opacity: 0.5;
+  background-color: transparent;
+}
+button.sidebar-toggle[aria-pressed="false"]:hover {
+  opacity: 1;
 }
 
 @media (max-width: 800px) {
@@ -93,43 +107,80 @@ button.sidebar-toggle[aria-pressed="false"] {
   }
 }
 
+.page > #quartz-body {
+  transition:
+    grid-template-columns 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-left 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-right 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (min-width: 1200px) {
+  .page > #quartz-body .sidebar {
+    min-width: 0;
+    overflow: hidden;
+    transition:
+      opacity 0.3s ease,
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.4s;
+  }
+
   :root[sidebar-left="off"] .page > #quartz-body {
-    grid-template:
-      "grid-header grid-sidebar-right"
-      "grid-center grid-sidebar-right"
-      "grid-footer grid-sidebar-right" / auto 320px;
+    grid-template-columns: 0px auto 320px;
+    padding-left: 2rem;
   }
   :root[sidebar-left="off"] .page > #quartz-body .sidebar.left {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-16px);
+    padding-left: 0;
+    padding-right: 0;
+    pointer-events: none;
   }
+
   :root[sidebar-right="off"] .page > #quartz-body {
-    grid-template:
-      "grid-sidebar-left grid-header"
-      "grid-sidebar-left grid-center"
-      "grid-sidebar-left grid-footer" / 320px auto;
+    grid-template-columns: 320px auto 0px;
+    padding-right: 2rem;
   }
   :root[sidebar-right="off"] .page > #quartz-body .sidebar.right {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(16px);
+    padding-left: 0;
+    padding-right: 0;
+    pointer-events: none;
   }
+
   :root[sidebar-left="off"][sidebar-right="off"] .page > #quartz-body {
-    grid-template:
-      "grid-header"
-      "grid-center"
-      "grid-footer" / auto;
+    grid-template-columns: 0px auto 0px;
   }
 }
 
 @media (min-width: 800px) and (max-width: 1200px) {
+  .page > #quartz-body .sidebar {
+    min-width: 0;
+    overflow: hidden;
+    transition:
+      opacity 0.3s ease,
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   :root[sidebar-left="off"] .page > #quartz-body {
-    grid-template:
-      "grid-header"
-      "grid-center"
-      "grid-sidebar-right"
-      "grid-footer" / minmax(0, 1fr);
+    grid-template-columns: 0px minmax(0, 1fr);
+    padding-left: 2rem;
   }
   :root[sidebar-left="off"] .page > #quartz-body .sidebar.left {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-16px);
+    padding-left: 0;
+    padding-right: 0;
+    pointer-events: none;
+  }
+
+  :root[sidebar-right="off"] .page > #quartz-body {
+    padding-right: 2rem;
   }
   :root[sidebar-right="off"] .page > #quartz-body .sidebar.right {
     display: none;
