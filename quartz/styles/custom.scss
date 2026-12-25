@@ -1,3 +1,321 @@
 @use "./variables.scss" as *;
 
-// put your custom CSS here!
+// ─────────────────────────────────────────────────────────────────────────────
+//  FONTS — Iosevka for Latin, Noto Sans Mono CJK SC for Chinese
+//
+//  Both families are subsetted and self-hosted from quartz/static/fonts, so
+//  every visitor gets the same glyphs. Iosevka has no CJK glyphs, so Chinese
+//  characters fall through to the second family in the stack. Regenerate the
+//  CJK subset after adding notes with new Chinese characters:
+//    ./scripts/subset-fonts.sh
+// ─────────────────────────────────────────────────────────────────────────────
+
+@font-face {
+  font-family: "Iosevka";
+  src: url("/static/fonts/iosevka-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Iosevka";
+  src: url("/static/fonts/iosevka-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Iosevka";
+  src: url("/static/fonts/iosevka-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Iosevka";
+  src: url("/static/fonts/iosevka-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Mono CJK SC";
+  src: url("/static/fonts/noto-sans-mono-cjk-sc-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Mono CJK SC";
+  src: url("/static/fonts/noto-sans-mono-cjk-sc-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --titleFont:
+    "Iosevka", "Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    ui-monospace, monospace;
+  --headerFont:
+    "Iosevka", "Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    ui-monospace, monospace;
+  --bodyFont:
+    "Iosevka", "Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    ui-monospace, monospace;
+  --codeFont:
+    "Iosevka", "Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    ui-monospace, monospace;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TERMINAL — red on ink
+//
+//  Palette and fonts live in quartz.config.yaml (configuration.theme). This
+//  file adds the terminal atmosphere: prompts, cursor, borders and motion.
+//  Keep it restrained: one blinking cursor, dotted link underlines, flat
+//  panels. No glow, no scanlines.
+// ─────────────────────────────────────────────────────────────────────────────
+
+:root {
+  --term-panel: #ece5dd;
+  --term-panel-border: #d8cec4;
+}
+
+html[saved-theme="dark"] {
+  --term-panel: #101013;
+  --term-panel-border: #232327;
+}
+
+body {
+  font-size: 17px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+// ── prompts & cursor ─────────────────────────────────────────────────────────
+
+.page-title a::before {
+  content: "~/";
+  color: var(--secondary);
+  margin-right: 0.08em;
+}
+
+.article-title::after {
+  content: "▍";
+  margin-left: 0.35rem;
+  color: var(--secondary);
+  animation: term-blink 1.1s steps(1) infinite;
+}
+
+@keyframes term-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-title::after {
+    animation: none;
+  }
+}
+
+.explorer h2::before,
+.graph h3::before,
+.backlinks h3::before,
+.toc-header h3::before {
+  content: "> ";
+  color: var(--secondary);
+  font-weight: 400;
+}
+
+.search .search-button p::before {
+  content: "> ";
+  color: var(--secondary);
+}
+
+// markdown-style heading markers
+article {
+  h2::before {
+    content: "## ";
+    color: var(--secondary);
+    font-weight: 400;
+  }
+
+  h3::before {
+    content: "### ";
+    color: var(--gray);
+    font-weight: 400;
+  }
+
+  p,
+  li {
+    line-height: 1.72;
+  }
+
+  ul > li::marker,
+  ol > li::marker {
+    color: var(--secondary);
+  }
+}
+
+// ── links ────────────────────────────────────────────────────────────────────
+
+a {
+  transition: color 0.15s ease;
+}
+
+article a:not(.internal) {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-style: solid;
+    text-decoration-color: var(--secondary);
+  }
+}
+
+a.internal {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--secondary);
+
+  &:hover {
+    color: var(--tertiary);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+}
+
+// ── text blocks ──────────────────────────────────────────────────────────────
+
+blockquote {
+  border-left: 2px solid var(--secondary);
+  border-radius: 0;
+  padding: 0.2rem 1rem;
+  background: color-mix(in srgb, var(--secondary) 5%, transparent);
+
+  p {
+    color: var(--darkgray);
+  }
+}
+
+hr {
+  height: 0;
+  background: none;
+  border: none;
+  border-top: 1px dashed var(--lightgray);
+}
+
+strong {
+  color: var(--dark);
+}
+
+// ── code ─────────────────────────────────────────────────────────────────────
+
+code {
+  background: var(--term-panel);
+  color: var(--secondary);
+  border: 1px solid var(--term-panel-border);
+  border-radius: 2px;
+  padding: 0.08rem 0.28rem;
+}
+
+pre {
+  background: var(--term-panel);
+  border: 1px solid var(--term-panel-border);
+  border-left: 2px solid var(--secondary);
+  border-radius: 2px;
+  padding: 0.75rem 1rem;
+  line-height: 1.55;
+
+  & > code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+}
+
+figure[data-rehype-pretty-code-figure] > [data-rehype-pretty-code-title] {
+  background: var(--term-panel);
+  border: 1px solid var(--term-panel-border);
+  border-radius: 2px 2px 0 0;
+  color: var(--gray);
+  font-size: 0.78rem;
+  padding: 0.2rem 0.6rem;
+}
+
+// ── tables ───────────────────────────────────────────────────────────────────
+
+th {
+  color: var(--dark);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--secondary);
+}
+
+tbody tr:hover {
+  background: color-mix(in srgb, var(--secondary) 5%, transparent);
+}
+
+// ── callouts / tags ──────────────────────────────────────────────────────────
+
+.callout {
+  border-radius: 2px;
+  border-left-width: 2px;
+}
+
+a.internal.tag-link {
+  color: var(--secondary);
+  font-size: 0.86em;
+}
+
+// ── selection, focus, scrollbar ──────────────────────────────────────────────
+
+::selection {
+  background: var(--secondary);
+  color: var(--light);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lightgray) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--lightgray);
+  border: 2px solid var(--light);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--secondary);
+}
+
+// square the pill buttons from the sidebar-toggle plugin
+button.sidebar-toggle {
+  border-radius: 3px;
+}

@@ -14,33 +14,41 @@ configuration:
     - templates
     - .obsidian
   theme:
-    fontOrigin: googleFonts
-    cdnCaching: true
+    # no Google Fonts: the fonts are self-hosted from quartz/static/fonts
+    # (Iosevka for Latin, Noto Sans Mono CJK SC for Chinese) via @font-face in
+    # quartz/styles/custom.scss. See scripts/subset-fonts.sh.
+    fontOrigin: local
+    cdnCaching: false
     typography:
-      header: Schibsted Grotesk
-      body: Source Sans Pro
-      code: IBM Plex Mono
+      title: Iosevka
+      header: Iosevka
+      body: Iosevka
+      code: Iosevka
     colors:
+      # light: warm paper + crimson ink
       lightMode:
-        light: "#faf8f8"
-        lightgray: "#e5e5e5"
-        gray: "#727272"
-        darkgray: "#4e4e4e"
-        dark: "#2b2b2b"
-        secondary: "#284b63"
-        tertiary: "#587971"
-        highlight: rgba(143, 159, 169, 0.15)
-        textHighlight: "#fff23688"
+        light: "#f6f1ec"
+        lightgray: "#e3d9d0"
+        gray: "#9a9088"
+        darkgray: "#33302d"
+        dark: "#141211"
+        secondary: "#b3252c"
+        tertiary: "#d0343b"
+        highlight: rgba(179, 37, 44, 0.08)
+        textHighlight: rgba(229, 72, 77, 0.25)
+      # dark: ink black + ember red (terminal)
       darkMode:
-        light: "#161618"
-        lightgray: "#393639"
-        gray: "#7f7f7f"
+        light: "#0a0a0b"
+        lightgray: "#1c1c1f"
+        gray: "#6b6b73"
         darkgray: "#d4d4d4"
-        dark: "#ebebec"
-        secondary: "#7b97aa"
-        tertiary: "#84a59d"
-        highlight: rgba(143, 159, 169, 0.15)
-        textHighlight: "#b3aa0288"
+        dark: "#f2f2f2"
+        secondary: "#e5484d"
+        tertiary: "#ff6b6b"
+        highlight: rgba(229, 72, 77, 0.12)
+        textHighlight: rgba(229, 72, 77, 0.35)
+  fonts:
+    fontOrigin: local
   links:
     markdownLinkResolution: shortest
   contentIndex:
@@ -96,13 +104,12 @@ plugins:
   - source: "@quartz-community/roam"
     enabled: false
     order: 92
+  # Obsidian-theme sync is off: the look now lives in configuration.theme
+  # (palette + fonts above) and quartz/styles/custom.scss.
   - source: "@quartz-themes/core"
-    enabled: true
+    enabled: false
     options:
-      # read straight from the vault, so Obsidian and the site share one file
-      theme: ./content/.obsidian/themes/AnuPpuccin
-      snippets:
-        - ./content/.obsidian/snippets/red-black.css
+      theme: AnuPpuccin
       mode: both
   - source: "@quartz-community/explicit-publish"
     enabled: false
