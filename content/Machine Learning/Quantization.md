@@ -80,4 +80,14 @@ Introducing several examples here:
 
 This term refers to the different weight/activation partitions corresponding to each scale factor and zero point. It determines how finely the scale recovers and the zero point shifts.
 
-**Tensor-wise** is the case discussed so far, and it is the **simplest and coarsest** granularity, which takes a single scale factor and zero point to the entire tensor. It can be the fastest but may be incapable of handling the values with a wide variation.
+**Tensor-wise** is the case discussed so far, and it is the **simplest and coarsest** granularity, which takes a single scale factor and zero point to the entire tensor. It can be the fastest but is incapable of handling the values with a wide variation. Therefore, it is unsuitable for scenarios where accuracy is very important.
+
+**Token-wise** is used in LLM only, which means that each *token* has a scale factor, you may imagine a embedded sequence $\mathbf{x}$ with shape $(B,L,H,D)$ then we have scale factor of shape $(B,L,1,1)$. Usually dynamic token-wise quantization is applied to activations to reduce the quantization error in generative models.
+
+**Channel-wise** means each channel in weight within a tensor uses one scale factor, you can consider channel as column in 2D matrix scenario, since each column represents a hidden feature. However, previous example uses left multiplications, so channel should be row in that case, **understanding the meaning** of notations is the key. Or you can infer it from calculation, channel-wise and token-wise quantization scale factors can **be factored out** during matrix computation.
+
+**Group-wise** balanced computational complexity and the quantization error by grouping tokens or channels with same scale factor.
+
+**Element-wise** is only applied while training the weight, which is always used together with another quantization granularity. **Before inference**, the element-wise scale factors are **fused into the quantized weight**, therefore, only the another chosen quantization granularity needs to be computed in **inference**. This is why we don't use element-wise granularity on activations, we cannot perform the fusion thus requires more budget.
+
+### Dynamic and Static Quantization
