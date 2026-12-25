@@ -16,8 +16,68 @@ In order to reduce the space and energy consumption here, quantization tries to 
 
 ## How to Do the Transformation?
 
-Using fixed-point quantization as example, a floating point vector $\mathbf{x}$ can be expressed approximately as a scalar multiplied by a vector of integer values:
+Using fixed point quantization as example, a floating point vector $\mathbf{x}$ can be expressed approximately as a scalar multiplied by a vector of integer values:
 
 $$
-	\hat{\mathbf{x}}=s_{\mathbf{x}}\cdot \mathbf{x}_{\text{int}}\approx \mathbf{x}
+	\hat{\mathbf{x}}=s_{\mathbf{x}}\cdot \mathbf{x}^{\text{INT8}}\approx \mathbf{x}
 $$
+
+where $s_{\mathbf{x}}$ is a floating point *scale factor* and $\mathbf{x}^{\text{INT8}}$ is an integer vector, we denote the *quantized* version of the vector as $\hat{\mathbf{x}}$. By quantizing the weights and activations, we can rewrite the matrix-vector multiplication and accumulation:
+
+$$
+\begin{align}
+	\hat{\mathbf{y}}_{n} & = \hat{\mathbf{b}}_{n} +\sum_{m}\hat{\mathbf{W}}_{n,m} \hat{\mathbf{x}}_{m} \\
+	 & =\hat{\mathbf{b}}_{n}+\sum_{m}\left(s_{\mathbf{W}}\mathbf{W}^{\text{INT8}}_{n,m}\right)\left(s_{\mathbf{x}}\mathbf{x}^{\text{INT8}}_{m}\right) \\
+	 & = \hat{\mathbf{b}}_{n} +s_{\mathbf{W}}s_{\mathbf{x}} \sum_{m}\mathbf{W}^{\text{INT8}}_{n,m}\mathbf{x}^{\text{INT8}}_{m}
+\end{align}
+$$
+
+note that we use a **different** *scale factor* for weights, $s_{\mathbf{W}}$ and activations, $s_{\mathbf{x}}$. This provides **flexibility** and **reduces quantization error**, we will talk more about this in *quantization granularity* later.
+
+How to find the *scale factor* $s_{\mathbf{x}}$ and the low-bit vector $\mathbf{x}^{\text{INT8}}$? In other words, what is the ***quantization scheme***?
+
+### Uniform Affine Quantization
+
+Defined by three parameters: the *scale factor* $s$, the *zero point* $z$ and the *bit width* $b$. Stilling using the `INT8` case as example here. The scale factor and the zero point are used to map a floating point to the integer grid, whose size depends on the bit width. The scale factor is commonly represented as a floating point number and specifies the *step-size* of the quantizer. The zero point is an integer ensures that real zero is quantized without error.
+
+Once the three quantization parameters are settled, we can proceed with the quantization operation:
+
+$$
+	\mathbf{x}^{\text{INT8}}=\text{clamp}\left(\left\lfloor \frac{\mathbf{x}}{s} \right\rceil +z;0,2^{b}-1  \right)
+$$
+
+With zero point, the dequantization becomes:
+
+$$
+	\mathbf{x}\approx \hat{\mathbf{x}}=s(\mathbf{x}^{\text{INT8}}-z)
+$$
+
+Zero point provides more flexibility but also at some cost. When applied in matrix vector multiplication and accumulation, it becomes
+
+$$
+\begin{align}
+	\hat{\mathbf{W}}\hat{\mathbf{x}} & =s_{\mathbf{W}}(\mathbf{W}^{\text{INT8}}-z_{\mathbf{W}})s_{\mathbf{x}}(\mathbf{x}^{\text{INT8}}-z_{\mathbf{x}}) \\
+ & =s_{\mathbf{W}}s_{\mathbf{x}}\left( \mathbf{W}^{\text{INT8}}\mathbf{x}^{\text{INT8}} - \mathbf{W}^{\text{INT8}}z_{\mathbf{x}} - z_{\mathbf{W}}\mathbf{x}^{\text{INT8}} + z_{\mathbf{W}}z_{\mathbf{x}}\right)	
+\end{align}
+$$
+
+The first term in parentheses is a must no matter we have zero point or not and the second and forth term can **be fused into bias** since they are all settled after quantization, while the **third** term depends on the input $\mathbf{x}^{\text{INT8}}$ just like the first one, which requires additional computation and brings cost. In this case, we can set $z_{\mathbf{W}}$ to **zero** to avoid that cost. In order to enable **negative value** to be quantized correctly, we can use **signed** `INT8` rather than **unsigned** `INT8`.
+
+### Quantization Range
+
+Now final question, how to decide $s$ and $z$? $z$ decides the centroid, it would be easy to get. While for $s$, a bigger one can have wider range, which means less outliers and clipping error but more rounding error, a smaller one goes to the opposite. Suppose the quantization range is $(q_{\min},q_{\max})$ then $s=\frac{q_{\max}-q_{\min}}{2^{b}}$, $z= \frac{q_{\max}+q_{\min}}{2}$.
+
+We are discussing ***post training quantization*** (PTQ) here, ***quantization aware training*** (QAT) will be talked about later, so weights can be quantized without any need of calibration data since they are fixed. However determining parameters for activation quantization often requires a few batches of calibration data.
+
+Introducing several examples here:
+
+1. **Min-Max** simply covers the whole dynamic range of the tensor.
+2. **Mean Square Error** chooses the range setting with lowest MSE between original and quantized tensor.
+3. **Cross Entropy** focuses on the last layer's output, maintaining the order of largest value after quantization is important, not all values are of the same importance, while MSE treats them equally, so cross entropy is more suitable in this case.
+4. **Batch Normaling Based Setting** gives $q_{\max}$ and $q_{\min}$ according to the per-channel mean and variance.
+
+### Quantization Granularity
+
+This term refers to the different weight/activation partitions corresponding to each scale factor and zero point. It determines how finely the scale recovers and the zero point shifts.
+
+**Tensor-wise** is the case discussed so far, and it is the **simplest and coarsest** granularity, which takes a single scale factor and zero point to the entire tensor. It can be the fastest but may be incapable of handling the values with a wide variation.
