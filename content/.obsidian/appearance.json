@@ -1,13 +1,13 @@
 {
   "baseFontSizeAction": false,
-  "textFontFamily": "Iosevka",
+  "textFontFamily": "Iosevka,Noto Sans CJK SC",
   "cssTheme": "AnuPpuccin",
   "showRibbon": true,
   "accentColor": "",
-  "monospaceFontFamily": "Iosevka",
+  "monospaceFontFamily": "Iosevka,Noto Sans Mono CJK SC",
   "enabledCssSnippets": [
     "red-black"
   ],
   "theme": "obsidian",
-  "interfaceFontFamily": "Iosevka"
+  "interfaceFontFamily": "Iosevka,Noto Sans CJK SC"
 }
