@@ -1,3 +1,5 @@
+#TODO Need overhaul, written in early time, now I've cited it many times as a prerequisite.
+
 Transformers is the most widely used architecture in generation AI field nowadays, but it is not as complex and difficult as its name. In this article we will dive into its details and introduce all newly established methods to make it even better.
 
 # Intro
