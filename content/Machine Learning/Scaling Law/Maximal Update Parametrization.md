@@ -31,16 +31,16 @@ over $c\in \mathbb{R}$, for some bounded continuous function $f:\mathbb{R}\to \m
 We emphasize that, to ensure transferability of any HP, it's not sufficient to reparametrize _only_ that HP, but rather we need to identify and correctly reparametrize _all_ HP in the table below:
 
 | Optimizer Related                                         | Initialization           | Parameter Multipliers                              |
-| --------------------------------------------------------- | ------------------------ | -------------------------------------------------- |
+|-----------------------------------------------------------|--------------------------|----------------------------------------------------|
 | learning rate (LR), momentum, Adam beta, LR schedule, etc | per-layer init. variance | multiplicative constants after weights/biases, etc |
 
 The $\mu$P for General Neural Networks looks like this:
 
-|            | Input weights & all biases | Output weights           | Hidden weights       |
-| ---------- | -------------------------- | ------------------------ | -------------------- |
-| Init. Var. | $1 / \text{fan\_in}$       | $1 / \text{fan\_in}^{2}$ | $1 / \text{fan\_in}$ |
-| SGD LR     | fan_out                    | $1 / \text{fan\_in}$     | 1                    |
-| Adam LR    | 1                          | $1 / \text{fan\_in}$     | $1 / \text{fan\_in}$ |
+|            | Input weights & all biases                | Output weights                            | Hidden weights                            |
+|------------|-------------------------------------------|-------------------------------------------|-------------------------------------------|
+| Init. Var. | $1 / \text{fan\_in}$ | $1 / \text{fan\_in}^{2}$ | $1 / \text{fan\_in}$ |
+| SGD LR     | fan_out                                   | $1 / \text{fan\_in}$ | 1                                         |
+| Adam LR    | 1                                         | $1 / \text{fan\_in}$ | $1 / \text{fan\_in}$ |
 
 fan_in and fan_out just means input dimension and output dimension. In general, the three columns here can be interpreted as linear layers that have {finite, infinite, infinite} input dimension and {infinite, finite, infinite} output dimension in an infinite-width neural network.
 
@@ -50,12 +50,12 @@ We can classify any dimension in a neural network as "infinite" if it scales wit
 
 We have an Alternative (Equivalent) $\mu$P Formulation for Easier Implementation, its advantage is that it gives a uniform scaling rule of initialization and learning rate for all vector-like parameters (input weights & biases and output weights).
 
-|            | Input weights & all biases | Output weights       | Hidden weights       |
-| ---------- | -------------------------- | -------------------- | -------------------- |
-| Init. Var. | $1 / \text{fan\_in}$       | 1                    | $1 / \text{fan\_in}$ |
-| Multiplier | 1                          | $1 / \text{fan\_in}$ | 1                    |
-| SGD LR     | fan_out                    | fan_in               | 1                    |
-| Adam LR    | 1                          | 1                    | $1 / \text{fan\_in}$ |
+|            | Input weights & all biases                | Output weights                            | Hidden weights                            |
+|------------|-------------------------------------------|-------------------------------------------|-------------------------------------------|
+| Init. Var. | $1 / \text{fan\_in}$ | 1                                         | $1 / \text{fan\_in}$ |
+| Multiplier | 1                                         | $1 / \text{fan\_in}$ | 1                                         |
+| SGD LR     | fan_out                                   | fan_in                                    | 1                                         |
+| Adam LR    | 1                                         | 1                                         | $1 / \text{fan\_in}$ |
 
 You may wonder, hey! The init. var. of input weights & biases is different from output weights why you say they are uniform? Because we say they are uniform by they are both **independent of the width** now. In the previous table, the fan\*in of output weights is width of the model.
 
@@ -73,15 +73,21 @@ Such re-scaling derives from pure math. We have $y=AWx$, after re-scaling, we in
 
 For backward pass, let
 
-$$g= \frac{\partial L}{\partial W}$$
+$$
+g= \frac{\partial L}{\partial W}
+$$
 
 by chain rule
 
-$$g=A \frac{\partial L}{\partial y}x^{\top}$$
+$$
+g=A \frac{\partial L}{\partial y}x^{\top}
+$$
 
 after re-scaling
 
-$$\tilde{g}= \frac{\partial L}{\partial \tilde{W}}=g\cdot\theta$$
+$$
+\tilde{g}= \frac{\partial L}{\partial \tilde{W}}=g\cdot\theta
+$$
 
 In Adam update:
 

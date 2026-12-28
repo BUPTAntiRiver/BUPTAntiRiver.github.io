@@ -23,7 +23,9 @@ They are quite similar so I am going to only introduce IsoFLOP profiling here, s
 ## IsoFLOP profiles
 
 IsoFLOP means we fix training FLOP counts and vary model size, so the training tokens count will also vary. In the paper they set 9 different training FLOP counts ranging from $6\times 10^{18}$ to $3\times 10^{21}$ and consider the training loss for each point. This allows us to answer the proposed question directly.
+
 ![[IsoFLOP curves.png]]
+
 We fit a parabola to each IsoFLOPs curve to directly estimate at what model size the minimum loss is achieved. Then, we fit a **power law** between FLOPs and loss-optimal model size and number of training tokens. We fit the exponents of the form $N_{\text{opt}} \propto C^{a}$ and $D_{\text{opt}}\propto C^{b}$ and they find that $a=0.49$ and $b=0.51$. Kind of same importance.
 
 ## Optimal model scaling
