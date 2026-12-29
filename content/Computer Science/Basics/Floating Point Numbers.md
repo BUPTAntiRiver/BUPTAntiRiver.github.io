@@ -2,6 +2,10 @@ I'm reading this book: [link](https://perso.ens-lyon.fr/jean-michel.muller/Handb
 
 # Definitions and Basic Notations
 
+## Floating-Point Numbers
+
+### Main definitions
+
 A floating point format is (partially) defined by four integers:
 
 - a *radix* (or *base*) $\beta\geq 2$;
@@ -41,8 +45,18 @@ where
 
 ![[floating-point example.png]]
 
-When $x$ is a **nonzero** arbitrary real number and **not exactly representable** in a given floating-point format, we will call *infinitely precise significand* of $x$ the number
+When $x$ is a **nonzero** arbi trary real number and **not exactly representable** in a given floating-point format, we will call *infinitely precise significand* of $x$ the number
 
 $$
 \frac{x}{\beta^{\lfloor \log_{\beta} \left| x \right| \rfloor }}.
 $$
+
+### Normalized representations, normal and subnormal numbers
+
+Suppose we have $x$, $x'$, and $m'=\beta m,e'=e-1$, which means we have two different representations of the same number. To provide uniqueness, we only accept the one with minimal $e$ but still greater than or equal to $e_{\min}$, the number after this operation is called a *normalized representation*. You can imagine that we are **shifting the radix dot towards right**.
+
+For any non-zero number, it always has a non-zero digit in $m$. Since $\left| m \right| < \beta$, when the radix dot reaches the non-zero digit, we stop shifting, or $\left| m \right|$ will be greater than or equal to $\beta$. So, one form of the normalized representations is $1\leq \left| m \right|<\beta$, we call it a *normal* number.
+
+But there is another situation, which is we run out of shift chances, in other words, we reached $e_{\min}$ before the radix dot reaches the first non-zero digit. In this case, we always have $e=e_{\min},\left| m \right|<1$, we call it a *subnormal* number. The special case of zero will be dealt later.
+
+In radix 2, the first digit of the significand of a normal number is always a `1`, and the first digit of the significand of a subnormal number is always a `0`. If we have a **special encoding** (in practice, in the exponent field) that tells us if a number is normal or subnormal, there is no need to store the first bit of its significand. We call it *leading bit convention*, or *implicit bit convention*, or *hidden bit convention*. Also for those remaining bits look like $.m_{1}m_{2}\dots m_{p-1}$ we call them the *trailing significand* or the *fraction*.
