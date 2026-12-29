@@ -14,7 +14,9 @@ In order to build a training system, we need to define a "distance" between gene
 
 It's objective is:
 
-$$\max_G\{-E_{z\sim\text{noise}}\log(1-D(G(z)))\}$$
+$$
+\max_G\{-E_{z\sim\text{noise}}\log(1-D(G(z)))\}
+$$
 
 ### Discriminator
 
@@ -22,7 +24,9 @@ $$\max_G\{-E_{z\sim\text{noise}}\log(1-D(G(z)))\}$$
 
 It's objective is:
 
-$$\min_D\{-E_{x\sim\text{Data}}\log D(x)-E_{z\sim\text{noise}}\log(1-D(G(z)))\}$$
+$$
+\min_D\{-E_{x\sim\text{Data}}\log D(x)-E_{z\sim\text{noise}}\log(1-D(G(z)))\}
+$$
 
 The workflow of GAN looks like below:
 
