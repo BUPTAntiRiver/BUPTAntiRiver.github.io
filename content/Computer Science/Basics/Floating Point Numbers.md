@@ -60,3 +60,56 @@ For any non-zero number, it always has a non-zero digit in $m$. Since $\left| m 
 But there is another situation, which is we run out of shift chances, in other words, we reached $e_{\min}$ before the radix dot reaches the first non-zero digit. In this case, we always have $e=e_{\min},\left| m \right|<1$, we call it a *subnormal* number. The special case of zero will be dealt later.
 
 In radix 2, the first digit of the significand of a normal number is always a `1`, and the first digit of the significand of a subnormal number is always a `0`. If we have a **special encoding** (in practice, in the exponent field) that tells us if a number is normal or subnormal, there is no need to store the first bit of its significand. We call it *leading bit convention*, or *implicit bit convention*, or *hidden bit convention*. Also for those remaining bits look like $.m_{1}m_{2}\dots m_{p-1}$ we call them the *trailing significand* or the *fraction*.
+
+### A note on underflow
+
+The word "underflow" can be ambiguous. For naive understanding, it means that the exact result of an arithmetic operation has an absolute value below the smallest nonzero *representable* number (with subnormal number, it is $\beta^{e_{\min}-p+1}$). But what really matters is that **when the result returned is subnormal and inexact**, the result **might be significantly less accurate**, so an underflow is assigned.
+
+There are actually two detailed version of this definition, but they extremely rarely disagree, so I won't mention it here.
+
+### Special floating-point data
+
+To make floating-point a closed system, we need to handle some unsolved cases, they are previously mentioned $0$, `NaN` (not a number) when you do an invalid operation, $\infty$ to cope with values whose magnitude larger than maximum representable number, $+\infty$, $-\infty$, $+0$, $-0$.
+
+## Rounding
+
+### Rounding functions
+
+In general, the result of an operation (or function) on floating-point numbers is not exactly representable in the system being used, so it has to be *rounded*. So when computing $a+b$ our returned result is actually $\circ(a+b)$, where $\circ$ is a *rounding function*. There are many rounding functions like rounding downwards, upwards, toward zero, nearest even (for tie breaking), nearest odd.
+
+When the computed result of a function is always the same as the rounded result of an infinite precision and unlimited range real same function, one says that the function is *correctly rounded*, or *exactly rounded*.
+
+### Useful properties
+
+The five rounding functions presented above is *nondecreasing function*, if $x\leq y$, then $\circ(x)\leq \circ(y)$. If the rounding function is *symmetric* (RZ or RN with a symmetrical choice in case of a tie), then a correctly rounded implementation preserves the symmetries of the function being evaluated. With other rounding functions, properties such as
+
+$$
+\begin{align}
+	\text{RU}(a+b) & =-\text{RD}(-a-b) \\
+	\text{RD}(a\times b) & =-\text{RU}((-a)\times b)
+\end{align}
+$$
+
+can sometimes be useful for saving a change of rounding mode.
+
+## Tools for Manipulating Floating-Point Errors
+
+### Relative error due to rounding
+
+We call the set of real numbers such that $\beta^{e_{\min}}\leq \left| x \right|\leq \Omega$ the *normal range*, and the set of real numbers such that $\left| x \right|<\beta^{e_{\min}}$ the *subnormal range*.
+
+For a given rounding function $\circ$, when approximating to a nonzero real number $x$ by $\circ(x)$, the *relative error*
+
+$$
+	\epsilon(x)=\left|  \frac{x-\circ(x)}{x} \right| 
+$$
+
+is introduced. We have
+
+$$
+	\epsilon(x)<
+	\begin{cases}
+		\dfrac{1}{2}\beta^{1-p}  & \text{if }\circ=\text{RN},\\
+		\beta^{1-p} & \text{if }\circ \in \left\{ \text{RD,RU,RZ} \right\}  .
+	\end{cases}
+$$
