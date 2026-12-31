@@ -104,7 +104,7 @@ $$
 	\epsilon(x)=\left|  \frac{x-\circ(x)}{x} \right| 
 $$
 
-is introduced. We have
+is introduced. When $\circ(x)=x=0$, we consider that the relative error is $0$. We have
 
 $$
 	\epsilon(x)<
@@ -113,3 +113,36 @@ $$
 		\beta^{1-p} & \text{if }\circ \in \left\{ \text{RD,RU,RZ} \right\}  .
 	\end{cases}
 $$
+
+The value $\dfrac{1}{2}\beta^{1-p}$ and $\beta^{1-p}$ is frequently used in numerical analysis, so we have a dedicated notation for them. The *unit roundoff* $\mathbf{u}$.
+
+$$
+	\mathbf{u}=\begin{cases}
+		\dfrac{1}{2}\text{ulp}(1)  & =\dfrac{1}{2}\beta^{1-p} & \text{in round-to-nearest mode}, \\
+		\text{ulp}(1)  & =\beta^{1-p} & \text{in directed rounding modes}.
+	\end{cases}
+$$
+
+# Floating-Point Formats and Environment
+
+The main focus in this chapter is the IEEE 754-2008 Standard for Floating-Point Arithmetic.
+
+## The IEEE 754-2008 Standard
+
+### Formats
+
+This standard requires that the radix $\beta$ be 2 or 10, and that for all formats the minimum and maximum exponents obey the following relation:
+
+$$
+	e_{\min}=1-e_{\max}
+$$
+
+It defines several *interchange formats*, whose parameters are different, like binary16 (half precision) has $p=11,e_{\max}=+15$, while binary32 (single precision) has $p=24,e_{\max}=+127$, so they have different range and precision. A format is said to be an *arithmetic format* if all the mandatory operations defined by the standard are supported by the format.
+
+Finally, the standard requires that conversions between any two supported formats must be implemented.
+
+#### Binary interchange format encodings
+
+A floating-point number is encoded using a 1-bit sign, a $W_{E}$-bit exponent field, and a $(p-1)$-bit field for the trailing significand. The "trailing significand" was mentioned in the discussion about "hidden bit convention", as a quick rewind, it says that the first bit of the significand of binary floating-point number is necessarily a "1" if the number is normal and a "0" if the number is subnormal, so no need to store that bit.
+
+We define $E$ as the integer of exponent field, $S$ as the sign bit, $T$ as the integer whose representations consists of the bits of the trailing significand field. The binary encoding $(S,E,T)$ should be interpreted as follows:
